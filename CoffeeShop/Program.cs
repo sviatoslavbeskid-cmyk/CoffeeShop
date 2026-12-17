@@ -35,8 +35,20 @@ namespace CoffeeShop
                         Pause();
                         break;
                     case "6": Console.WriteLine("Поки не зроблено."); Pause(); break;
-                    case "7": Console.WriteLine("Поки не зроблено."); Pause(); break;
-                    case "8": Console.WriteLine("Поки не зроблено."); Pause(); break;
+                    case "7":
+                        if (count == 0)
+                            Console.WriteLine("Набір порожній, статистику порахувати неможливо.");
+                        else
+                        {
+                            FindMaxPrice(prices, count, out double maxPrice, out int maxNumber);
+                            Console.WriteLine($"Найдорожчий напій: №{maxNumber} — {maxPrice:F2} грн");
+                        }
+                        Pause();
+                        break;
+                    case "8":
+                        RunTypeExperiment();
+                        Pause();
+                        break;
                     case "0": running = false; break;
                     default: Console.WriteLine("Немає такого пункту."); Pause(); break;
                 }
@@ -88,6 +100,41 @@ namespace CoffeeShop
             {
                 Console.WriteLine($"{i + 1,4} {values[i],12:F2}");
             }
+        }
+
+        static void FindMaxPrice(double[] values, int count, out double maxVal, out int maxNum)
+        {
+            maxVal = values[0];
+            maxNum = 1;
+            for (int i = 1; i < count; i++)
+            {
+                if (values[i] > maxVal)
+                {
+                    maxVal = values[i];
+                    maxNum = i + 1;
+                }
+            }
+        }
+
+        static void TryModifyInt(int number)
+        {
+            number = 999;
+        }
+
+        static void ModifyArrayElement(int[] numbers)
+        {
+            numbers[0] = 999;
+        }
+
+        static void RunTypeExperiment()
+        {
+            int x = 50;
+            int[] arr = { 50, 70, 90 };
+
+            Console.WriteLine($"До виклику: x = {x}, arr[0] = {arr[0]}");
+            TryModifyInt(x);
+            ModifyArrayElement(arr);
+            Console.WriteLine($"Після виклику: x = {x}, arr[0] = {arr[0]}");
         }
 
         static double ReadDouble(string prompt, double min, double max)

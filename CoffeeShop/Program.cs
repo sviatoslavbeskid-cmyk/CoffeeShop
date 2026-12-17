@@ -68,17 +68,38 @@ namespace CoffeeShop
         {
             if (catCount == 0 || count == 0) { Console.WriteLine("Недостатньо даних для зведеної таблиці."); return; }
 
-            int[,] grid = BuildPivotGrid(cat, menu, sales, count, catIds, catCount, false);
-            int rows = grid.GetLength(0), cols = grid.GetLength(1);
+            Console.Write("Режим таблиці (1 - кількість позицій, 2 - сума продажів за день): ");
+            bool sumSales = Console.ReadLine()?.Trim() == "2";
 
-            Console.WriteLine($"{"Категорія",-18} {"В меню",10} {"Не в меню",12}");
+            int[,] grid = BuildPivotGrid(cat, menu, sales, count, catIds, catCount, sumSales);
+            int rows = grid.GetLength(0), cols = grid.GetLength(1);
+            int[] colTotals = new int[cols];
+            int sumOfRowTotals = 0;
+
+            Console.WriteLine($"\n{"Категорія",-18} {"В меню",10} {"Не в меню",12} {"Разом",10}");
             for (int i = 0; i < rows; i++)
             {
                 Console.Write($"{catNames[i],-18}");
+                int rowTotal = 0;
                 for (int j = 0; j < cols; j++)
+                {
                     Console.Write($"{grid[i, j],11}");
-                Console.WriteLine();
+                    rowTotal += grid[i, j];
+                    colTotals[j] += grid[i, j];
+                }
+                sumOfRowTotals += rowTotal;
+                Console.WriteLine($"{rowTotal,10}");
             }
+
+            Console.Write($"{"Підсумок",-18}");
+            int sumOfColTotals = 0;
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write($"{colTotals[j],11}");
+                sumOfColTotals += colTotals[j];
+            }
+            Console.WriteLine($"{sumOfRowTotals,10}");
+            Console.WriteLine($"\nПеревірка: сума рядків = {sumOfRowTotals}, сума стовпців = {sumOfColTotals} ({(sumOfRowTotals == sumOfColTotals ? "збігаються" : "помилка")}).");
         }
 
         static string GetCategoryName(int id, int[] catIds, string[] catNames, int catCount)
@@ -184,17 +205,15 @@ namespace CoffeeShop
             string cName = GetCategoryName(cat[i], catIds, catNames, catCount);
             Console.WriteLine($"{ids[i],3} {names[i],-15} {vol[i],6:F2} {pr[i],7:F2} {cost[i],7:F2} {sales[i],6} {(menu[i] ? "так" : "ні"),5} {cName,-14}");
         }
-
         static void PrintDrinks(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, int count,
-            int[] catIds, string[] catNames, int catCount)
+        int[] catIds, string[] catNames, int catCount)
         {
             if (count == 0) { Console.WriteLine("Записів немає."); return; }
             for (int i = 0; i < count; i++) PrintRow(i, ids, names, vol, pr, cost, sales, menu, cat, i == 0, catIds, catNames, catCount);
             Console.WriteLine($"\nУсього записів: {count}.");
         }
-
         static void SearchDrinks(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, int count,
-            int[] catIds, string[] catNames, int catCount)
+        int[] catIds, string[] catNames, int catCount)
         {
             if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
             Console.Write("Пошук: 1 - за назвою, 2 - за ціною: ");
@@ -229,7 +248,7 @@ namespace CoffeeShop
             int id = ReadInt("Номер запису: ", 1, int.MaxValue);
             int idx = FindIndexById(ids, count, id);
             if (idx == -1) { Console.WriteLine("Запис не знайдено."); return; }
-            Console.WriteLine("Натисніть Enter — без змін:");
+            Console.WriteLine("Порожній Enter — без змін:");
             Console.Write($"Назва [{names[idx]}]: ");
             string s = Console.ReadLine()?.Trim();
             if (!string.IsNullOrEmpty(s) && s.Length >= 2) names[idx] = s;
@@ -327,12 +346,7 @@ namespace CoffeeShop
         }
         static int ReadInt(string prompt, int min, int max)
         {
-            while (true)
-            {
-                Console.Write(prompt);
-                if (int.TryParse(Console.ReadLine(), out int val) && val >= min && val <= max) return val;
-                Console.WriteLine($"Ціле від {min} до {max}.");
-            }
+            while (true) { Console.Write(prompt); if (int.TryParse(Console.ReadLine(), out int val) && val >= min && val <= max) return val; Console.WriteLine($"Ціле від {min} до {max}."); }
         }
         static void Pause() { Console.WriteLine("\nНатисніть клавішу..."); Console.ReadKey(true); Console.Clear(); }
     }

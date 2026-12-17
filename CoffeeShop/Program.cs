@@ -33,7 +33,7 @@ namespace CoffeeShop
                         Pause();
                         break;
                     case "3":
-                        Console.WriteLine("Поки не зроблено.");
+                        ShowSalesTable();
                         Pause();
                         break;
                     case "0":
@@ -62,6 +62,51 @@ namespace CoffeeShop
                 double price = 15.0 + v * 120.0;
                 Console.WriteLine($"{v,10:F2} {price,12:F2}");
             }
+        }
+
+        static void ShowSalesTable()
+        {
+            Console.Write("Рядків (категорій): ");
+            if (!int.TryParse(Console.ReadLine(), out int rows) || rows <= 0)
+            {
+                Console.WriteLine("Помилка вводу.");
+                return;
+            }
+
+            Console.Write("Стовпців (днів): ");
+            if (!int.TryParse(Console.ReadLine(), out int cols) || cols <= 0)
+            {
+                Console.WriteLine("Помилка вводу.");
+                return;
+            }
+
+            int[] colSums = new int[cols];
+            int total = 0;
+
+            Console.Write($"\n{"Кат.",-8}");
+            for (int c = 1; c <= cols; c++)
+                Console.Write($"{"День " + c,8}");
+            Console.WriteLine($"{"Разом",8}");
+
+            for (int r = 1; r <= rows; r++)
+            {
+                Console.Write($"{"Кат." + r,-8}");
+                int rowSum = 0;
+                for (int c = 1; c <= cols; c++)
+                {
+                    int val = (r * 5 + c * 3) % 20 + 5;
+                    rowSum += val;
+                    colSums[c - 1] += val;
+                    Console.Write($"{val,8}");
+                }
+                total += rowSum;
+                Console.WriteLine($"{rowSum,8}");
+            }
+
+            Console.Write($"{"Разом",-8}");
+            for (int c = 0; c < cols; c++)
+                Console.Write($"{colSums[c],8}");
+            Console.WriteLine($"{total,8}");
         }
 
         static void Pause()

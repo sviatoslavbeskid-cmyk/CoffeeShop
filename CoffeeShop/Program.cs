@@ -8,6 +8,9 @@ namespace CoffeeShop
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
+            const int Capacity = 100;
+            double[] prices = new double[Capacity];
+            int count = 0;
             bool running = true;
 
             while (running)
@@ -21,6 +24,19 @@ namespace CoffeeShop
                     case "1": ShowAbout(); Pause(); break;
                     case "2": HandlePriceTabulation(); Pause(); break;
                     case "3": HandleSalesTable(); Pause(); break;
+                    case "4":
+                        double price = ReadDouble("Введіть ціну напою (10 - 500 грн): ", 10, 500);
+                        AddPrice(prices, ref count, price, Capacity);
+                        Console.WriteLine($"Поточна кількість записів у Main: {count}");
+                        Pause();
+                        break;
+                    case "5":
+                        PrintPrices(prices, count);
+                        Pause();
+                        break;
+                    case "6": Console.WriteLine("Поки не зроблено."); Pause(); break;
+                    case "7": Console.WriteLine("Поки не зроблено."); Pause(); break;
+                    case "8": Console.WriteLine("Поки не зроблено."); Pause(); break;
                     case "0": running = false; break;
                     default: Console.WriteLine("Немає такого пункту."); Pause(); break;
                 }
@@ -33,6 +49,11 @@ namespace CoffeeShop
             Console.WriteLine("1 - Довідка про тему");
             Console.WriteLine("2 - Табулювання цін");
             Console.WriteLine("3 - Таблиця продажів");
+            Console.WriteLine("4 - Додати ціну напою");
+            Console.WriteLine("5 - Показати всі ціни");
+            Console.WriteLine("6 - Видалити ціну за номером");
+            Console.WriteLine("7 - Показати статистику (максимум)");
+            Console.WriteLine("8 - Дослід: значимий та посилальний типи");
             Console.WriteLine("0 - Вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -42,6 +63,31 @@ namespace CoffeeShop
             Console.WriteLine("Тема №30: Кав'ярня");
             Console.WriteLine("Головна сутність: Напій у меню (8 полів). Довідник: Категорія напою.");
             Console.WriteLine("Поля: int код, string назва, double об'єм, double ціна, double собівартість, int продажі, bool в меню, int код категорії.");
+        }
+
+        static void AddPrice(double[] values, ref int count, double newValue, int capacity)
+        {
+            if (count == capacity)
+            {
+                Console.WriteLine("Сховище заповнене.");
+                return;
+            }
+            values[count] = newValue;
+            count++;
+        }
+
+        static void PrintPrices(double[] values, int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Список цін порожній.");
+                return;
+            }
+            Console.WriteLine($"{"№",4} {"Ціна (грн)",12}");
+            for (int i = 0; i < count; i++)
+            {
+                Console.WriteLine($"{i + 1,4} {values[i],12:F2}");
+            }
         }
 
         static double ReadDouble(string prompt, double min, double max)

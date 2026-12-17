@@ -59,7 +59,7 @@ namespace CoffeeShop
                 {
                     string r = uRoles[cur];
                     Console.Write(r == "адміністратор"
-                        ? "\n1-Список | 2-Додати | 3-Пошук | 4-Змінити | 5-Видалити | 6-Зведена | 7-Довідник | 8-Тест | 9-Експорт CSV | 11-Зберегти | 12-Завантажити | 0-Вихід\nВибір: "
+                        ? "\n1-Список | 2-Додати | 3-Пошук | 4-Змінити | 5-Видалити | 6-Зведена | 7-Довідник | 8-Тест | 9-Експорт CSV | 10-Імпорт CSV | 11-Зберегти | 12-Завантажити | 0-Вихід\nВибір: "
                         : "\n1-Список | 3-Пошук | 6-Зведена | 0-Вихід\nВибір: ");
                     string ch = Console.ReadLine() ?? "";
                     if (ch == "0") { cur = -1; break; }
@@ -74,6 +74,7 @@ namespace CoffeeShop
                         case "7": Cats(r, cIds, cNames, cAct, ref cCount, ref nextCId, CatCap, ref dirty); break;
                         case "8": Sample(r, ids, names, vol, pr, cost, sales, menu, cat, ref count, ref nextId, Cap, cIds, cNames, cAct, ref cCount, ref nextCId, CatCap, ref dirty); break;
                         case "9": if (IsAdmin(r)) ExportCsv(ids, names, vol, pr, cost, sales, menu, cat, count, cIds, cNames, cCount); break;
+                        case "10": if (IsAdmin(r)) ImportCsv(ids, names, vol, pr, cost, sales, menu, cat, ref count, ref nextId, Cap, cIds, cNames, cAct, ref cCount, ref nextCId, CatCap, ref dirty); break;
                         case "11": if (IsAdmin(r)) SaveAll(ids, names, vol, pr, cost, sales, menu, cat, count, cIds, cNames, cAct, cCount, uIds, uLogins, uHashes, uNames, uRoles, uAct, uCount, ref dirty); break;
                         case "12": if (IsAdmin(r)) { LoadAll(ids, names, vol, pr, cost, sales, menu, cat, ref count, ref nextId, Cap, cIds, cNames, cAct, ref cCount, ref nextCId, CatCap, uIds, uLogins, uHashes, uNames, uRoles, uAct, ref uCount, ref nextUId, UCap); dirty = false; } break;
                     }
@@ -89,7 +90,6 @@ namespace CoffeeShop
             if (!val.Contains(Sep) && !val.Contains("\"") && !val.Contains("\n")) return val;
             return "\"" + val.Replace("\"", "\"\"") + "\"";
         }
-
         static void ExportCsv(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, int count, int[] cIds, string[] cNames, int cCount)
         {
             string path = PathTo("records.csv");
@@ -115,6 +115,106 @@ namespace CoffeeShop
             catch (UnauthorizedAccessException) { Console.WriteLine("Немає прав на запис у файл."); }
             catch (DirectoryNotFoundException) { Console.WriteLine("Папку призначення не знайдено."); }
             catch (IOException e) { Console.WriteLine($"Не вдалося записати (можливо, відкритий в Excel): {e.Message}"); }
+        }
+
+        static int FindOrAddCategory(string catName, int[] cIds, string[] cNames, bool[] cAct, ref int cCount, ref int nextCId, int cCap)
+        {
+            string clean = Norm(catName);
+            for (int i = 0; i < cCount; i++)
+                if (string.Equals(cNames[i], clean, StringComparison.OrdinalIgnoreCase)) return cIds[i];
+            if (cCount == cCap) return -1;
+            int id = nextCId++;
+            cIds[cCount] = id; cNames[cCount] = clean; cAct[cCount++] = true;
+            return id;
+        }
+
+        static void ImportCsv(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat,
+            ref int count, ref int nextId, int cap, int[] cIds, string[] cNames, bool[] cAct, ref int cCount, ref int nextCId, int cCap, ref bool dirty)
+        {
+            string path = PathTo("records.csv");
+            string[] lines;
+            try
+            {
+                lines = File.ReadAllLines(path, Encoding.UTF8);
+            }
+            catch (FileNotFoundException) { Console.WriteLine("Файл records.csv не знайдено."); return; }
+            catch (DirectoryNotFoundException) { Console.WriteLine("Папку з файлом не знайдено."); return; }
+            catch (UnauthorizedAccessException) { Console.WriteLine("Немає прав на читання файлу."); return; }
+            catch (IOException e) { Console.WriteLine($"Файл недоступний (можливо, відкритий в Excel): {e.Message}"); return; }
+
+            count = 0; nextId = 1;
+            int readTotal = 0, accepted = 0, rejected = 0;
+            string report = "";
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (string.IsNullOrWhiteSpace(lines[i])) continue;
+                string[] p = lines[i].Split(Sep[0]);
+                if (i == 0 && !int.TryParse(p[0], out _)) continue;
+
+                readTotal++;
+                int lineNum = i + 1;
+
+                if (p.Length != 8)
+                {
+                    rejected++;
+                    report += $"  рядок {lineNum}: полів {p.Length} замість 8\n";
+                    continue;
+                }
+                if (!int.TryParse(p[0], out int id) || id <= 0)
+                {
+                    rejected++;
+                    report += $"  рядок {lineNum}: «{p[0]}» не є додатним кодом\n";
+                    continue;
+                }
+                string title = Norm(p[1].Trim('"'));
+                if (title.Length < 2)
+                {
+                    rejected++;
+                    report += $"  рядок {lineNum}: занадто коротка назва\n";
+                    continue;
+                }
+                if (!double.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double v) || v <= 0 ||
+                    !double.TryParse(p[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double price) || price <= 0 ||
+                    !double.TryParse(p[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double c) || c < 0)
+                {
+                    rejected++;
+                    report += $"  рядок {lineNum}: помилка у числових полях (об'єм/ціна/собівартість)\n";
+                    continue;
+                }
+                if (!int.TryParse(p[5], out int sl) || sl < 0)
+                {
+                    rejected++;
+                    report += $"  рядок {lineNum}: «{p[5]}» не є кількістю продажів\n";
+                    continue;
+                }
+                string mStr = Norm(p[6]).ToLower();
+                if (mStr != "так" && mStr != "ні" && mStr != "true" && mStr != "false")
+                {
+                    rejected++;
+                    report += $"  рядок {lineNum}: невідома ознака меню «{p[6]}»\n";
+                    continue;
+                }
+                bool inM = (mStr == "так" || mStr == "true");
+                int catId = FindOrAddCategory(p[7].Trim('"'), cIds, cNames, cAct, ref cCount, ref nextCId, cCap);
+                if (catId == -1)
+                {
+                    rejected++;
+                    report += $"  рядок {lineNum}: переповнений довідник категорій\n";
+                    continue;
+                }
+                if (count == cap) break;
+
+                ids[count] = id; names[count] = title; vol[count] = v; pr[count] = price; cost[count] = c; sales[count] = sl; menu[count] = inM; cat[count++] = catId;
+                if (id >= nextId) nextId = id + 1;
+                accepted++;
+            }
+
+            if (accepted > 0) dirty = true;
+            Console.WriteLine($"\nПрочитано рядків: {readTotal}");
+            Console.WriteLine($"Прийнято: {accepted}");
+            Console.WriteLine($"Відкинуто: {rejected}");
+            if (rejected > 0) Console.Write(report);
         }
         static void SaveAll(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, int count,
             int[] cIds, string[] cNames, bool[] cAct, int cCount, int[] uIds, string[] uLogins, int[] uHashes, string[] uNames, string[] uRoles, bool[] uAct, int uCount, ref bool dirty)

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using System.Text;
 
 namespace CoffeeShop
@@ -17,7 +18,7 @@ namespace CoffeeShop
 
             while (true)
             {
-                Console.Write("\n=== Кав'ярня ===\n1-Список | 2-Додати | 3-Пошук | 4-Змінити | 5-Видалити | 6-Зведена | 7-Довідник | 8-Тест | 0-Вихід\nВибір: ");
+                Console.Write("\n=== Кав'ярня ===\n1-Список | 2-Додати | 3-Пошук | 4-Змінити | 5-Видалити | 6-Зведена | 7-Довідник | 8-Тест | 9-Дослід кодів | 0-Вихід\nВибір: ");
                 string ch = Console.ReadLine();
                 if (ch == "0") break;
                 switch (ch)
@@ -30,8 +31,51 @@ namespace CoffeeShop
                     case "6": ShowPivot(cat, menu, sales, count, cIds, cNames, cCount); break;
                     case "7": ManageCats(cIds, cNames, cAct, ref cCount, ref nextCId, CatCap); break;
                     case "8": FillSample(ids, names, vol, pr, cost, sales, menu, cat, ref count, ref nextId, Cap, cIds, cNames, cAct, ref cCount, ref nextCId, CatCap); break;
+                    case "9": RunEncodingExperiment(); break;
                     default: Console.WriteLine("Немає такого пункту."); break;
                 }
+            }
+        }
+
+        static void RunEncodingExperiment()
+        {
+            Console.Write("Введіть рядок для аналізу (латиниця, кирилиця, емодзі): ");
+            string text = Console.ReadLine() ?? "";
+            Console.WriteLine($"{"Символ",-10} {"Код (Unicode)",15} {"Байт у UTF-8",14}");
+
+            TextElementEnumerator enumerator = StringInfo.GetTextElementEnumerator(text);
+            while (enumerator.MoveNext())
+            {
+                string elem = enumerator.GetTextElement();
+                int code = char.ConvertToUtf32(elem, 0);
+                int bytes = Encoding.UTF8.GetByteCount(elem);
+                Console.WriteLine($"{elem,-10} {code,15} {bytes,14}");
+            }
+            Console.WriteLine($"Усього: символів (char) = {text.Length}, байтів у UTF-8 = {Encoding.UTF8.GetByteCount(text)}.");
+        }
+
+        static int PasswordHash(string password)
+        {
+            int hash = 7;
+            for (int i = 0; i < password.Length; i++)
+                hash = hash * 31 + (int)password[i];
+            return hash;
+        }
+
+        static string ReadPassword(string prompt)
+        {
+            Console.Write(prompt);
+            string password = "";
+            while (true)
+            {
+                ConsoleKeyInfo key = Console.ReadKey(true);
+                if (key.Key == ConsoleKey.Enter) { Console.WriteLine(); return password; }
+                if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (password.Length > 0) { password = password.Substring(0, password.Length - 1); Console.Write("\b \b"); }
+                    continue;
+                }
+                if (!char.IsControl(key.KeyChar)) { password += key.KeyChar; Console.Write("*"); }
             }
         }
 
@@ -46,8 +90,7 @@ namespace CoffeeShop
         static string Fit(string val, int width)
         {
             if (val == null) val = "";
-            if (val.Length <= width) return val.PadRight(width);
-            return val.Substring(0, width - 1) + "…";
+            return val.Length <= width ? val.PadRight(width) : val.Substring(0, width - 1) + "…";
         }
 
         static bool LooksLikeName(string s)
@@ -177,20 +220,17 @@ namespace CoffeeShop
             ids[count++] = nextId++;
             Console.WriteLine("Додано.");
         }
-
         static void PrintRow(int i, int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, bool head, int[] cIds, string[] cNames, int cCount, string note = "")
         {
             if (head) Console.WriteLine($"{"№",3} {Fit("Назва", 18)} {"Об'єм",5} {"Ціна",6} {"Собів",6} {"Прод",5} {"Меню",5} {Fit("Категорія", 14)}{(note == "" ? "" : " Поле збігу")}");
             Console.WriteLine($"{ids[i],3} {Fit(names[i], 18)} {vol[i],5:F2} {pr[i],6:F1} {cost[i],6:F1} {sales[i],5} {(menu[i] ? "так" : "ні"),5} {Fit(CatName(cat[i], cIds, cNames, cCount), 14)}{(note == "" ? "" : $" [{note}]")}");
         }
-
         static void PrintDrinks(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, int count, int[] cIds, string[] cNames, int cCount)
         {
             if (count == 0) { Console.WriteLine("Порожньо."); return; }
             for (int i = 0; i < count; i++) PrintRow(i, ids, names, vol, pr, cost, sales, menu, cat, i == 0, cIds, cNames, cCount);
             Console.WriteLine($"Усього: {count}.");
         }
-
         static void SearchDrinks(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, int count, int[] cIds, string[] cNames, int cCount)
         {
             if (count == 0) { Console.WriteLine("Порожньо."); return; }

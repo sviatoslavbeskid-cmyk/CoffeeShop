@@ -49,14 +49,19 @@ namespace CoffeeShop
             return 15.0 + volume * 120.0;
         }
 
-        static void HandlePriceTabulation()
+        static void PrintPriceTable(double from, double to, double step)
         {
-            Console.WriteLine($"{"Об'єм (л)",10} {"Ціна (грн)",12}");
-            for (double v = 0.10; v <= 0.50 + 1e-9; v += 0.05)
+            Console.WriteLine($"\n{"Об'єм (л)",10} {"Ціна (грн)",12}");
+            for (double v = from; v <= to + 1e-9; v += step)
             {
                 double price = CalculateDrinkPrice(v);
                 Console.WriteLine($"{v,10:F2} {price,12:F2}");
             }
+        }
+
+        static void HandlePriceTabulation()
+        {
+            PrintPriceTable(0.10, 0.50, 0.05);
         }
 
         static void HandleSalesTable()

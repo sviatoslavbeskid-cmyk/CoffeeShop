@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Text;
 
 namespace CoffeeShop
@@ -73,6 +72,9 @@ namespace CoffeeShop
                 Console.WriteLine($"Лише літери, пробіл, дефіс, апостроф (мін. 2 літери, макс. {max} симв.).");
             }
         }
+
+        static bool MatchText(string text, string query, bool startsOnly) =>
+            startsOnly ? text.StartsWith(query, StringComparison.OrdinalIgnoreCase) : text.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
 
         static int[,] BuildGrid(int[] cat, bool[] menu, int[] sales, int count, int[] cIds, int cCount, bool sumSales)
         {
@@ -176,10 +178,10 @@ namespace CoffeeShop
             Console.WriteLine("Додано.");
         }
 
-        static void PrintRow(int i, int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, bool head, int[] cIds, string[] cNames, int cCount)
+        static void PrintRow(int i, int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, bool head, int[] cIds, string[] cNames, int cCount, string note = "")
         {
-            if (head) Console.WriteLine($"{"№",3} {Fit("Назва", 18)} {"Об'єм",5} {"Ціна",6} {"Собів",6} {"Прод",5} {"Меню",5} {Fit("Категорія", 14)}");
-            Console.WriteLine($"{ids[i],3} {Fit(names[i], 18)} {vol[i],5:F2} {pr[i],6:F1} {cost[i],6:F1} {sales[i],5} {(menu[i] ? "так" : "ні"),5} {Fit(CatName(cat[i], cIds, cNames, cCount), 14)}");
+            if (head) Console.WriteLine($"{"№",3} {Fit("Назва", 18)} {"Об'єм",5} {"Ціна",6} {"Собів",6} {"Прод",5} {"Меню",5} {Fit("Категорія", 14)}{(note == "" ? "" : " Поле збігу")}");
+            Console.WriteLine($"{ids[i],3} {Fit(names[i], 18)} {vol[i],5:F2} {pr[i],6:F1} {cost[i],6:F1} {sales[i],5} {(menu[i] ? "так" : "ні"),5} {Fit(CatName(cat[i], cIds, cNames, cCount), 14)}{(note == "" ? "" : $" [{note}]")}");
         }
 
         static void PrintDrinks(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, int count, int[] cIds, string[] cNames, int cCount)
@@ -192,16 +194,23 @@ namespace CoffeeShop
         static void SearchDrinks(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, int count, int[] cIds, string[] cNames, int cCount)
         {
             if (count == 0) { Console.WriteLine("Порожньо."); return; }
-            Console.Write("1-Назва | 2-Ціна: ");
+            Console.Write("1-Текст (назва/категорія) | 2-Ціна: ");
             string m = Console.ReadLine();
             int f = 0;
             if (m == "1")
             {
-                Console.Write("Пошук: ");
+                Console.Write("Режим (1-будь-де, 2-з початку): ");
+                bool starts = Normalize(Console.ReadLine()) == "2";
+                Console.Write("Запит: ");
                 string q = Normalize(Console.ReadLine());
                 if (q.Length == 0) { Console.WriteLine("Порожній запит."); return; }
                 for (int i = 0; i < count; i++)
-                    if (names[i].Contains(q)) PrintRow(i, ids, names, vol, pr, cost, sales, menu, cat, f++ == 0, cIds, cNames, cCount);
+                {
+                    string cName = CatName(cat[i], cIds, cNames, cCount);
+                    bool inN = MatchText(names[i], q, starts), inC = MatchText(cName, q, starts);
+                    if (inN || inC)
+                        PrintRow(i, ids, names, vol, pr, cost, sales, menu, cat, f++ == 0, cIds, cNames, cCount, (inN && inC) ? "Назва, Категорія" : (inN ? "Назва" : "Категорія"));
+                }
             }
             else if (m == "2")
             {
@@ -209,7 +218,7 @@ namespace CoffeeShop
                 for (int i = 0; i < count; i++)
                     if (pr[i] >= a && pr[i] <= b) PrintRow(i, ids, names, vol, pr, cost, sales, menu, cat, f++ == 0, cIds, cNames, cCount);
             }
-            if (f == 0) Console.WriteLine("Не знайдено.");
+            Console.WriteLine(f == 0 ? "Нічого не знайдено." : $"Знайдено: {f}.");
         }
         static int FindById(int[] ids, int count, int id) { for (int i = 0; i < count; i++) if (ids[i] == id) return i; return -1; }
         static void EditDrink(int[] ids, string[] names, double[] pr, int[] sales, bool[] menu, int[] cat, int count, int[] cIds, string[] cNames, bool[] cAct, int cCount)

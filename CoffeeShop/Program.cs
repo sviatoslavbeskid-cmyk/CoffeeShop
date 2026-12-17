@@ -29,7 +29,7 @@ namespace CoffeeShop
                         Pause();
                         break;
                     case "2":
-                        Console.WriteLine("Поки не зроблено.");
+                        ShowPriceTable();
                         Pause();
                         break;
                     case "3":
@@ -52,6 +52,16 @@ namespace CoffeeShop
             Console.WriteLine("Тема №30: Кав'ярня");
             Console.WriteLine("Головна сутність: Напій у меню (8 полів). Довідник: Категорія напою.");
             Console.WriteLine("Поля: int код, string назва, double об'єм, double ціна, double собівартість, int продажі, bool в меню, int код категорії.");
+        }
+
+        static void ShowPriceTable()
+        {
+            Console.WriteLine($"{"Об'єм (л)",10} {"Ціна (грн)",12}");
+            for (double v = 0.10; v <= 0.50 + 1e-9; v += 0.05)
+            {
+                double price = 15.0 + v * 120.0;
+                Console.WriteLine($"{v,10:F2} {price,12:F2}");
+            }
         }
 
         static void Pause()

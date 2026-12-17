@@ -137,6 +137,40 @@ namespace CoffeeShop
             Console.WriteLine($"Додано тестових записів: {added}.");
         }
 
+        static double CalculateAverageMargin(double[] prices, double[] costs, int count)
+        {
+            if (count == 0) return 0;
+
+            double sumMargin = 0;
+            int validCount = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                if (prices[i] > 0)
+                {
+                    sumMargin += (prices[i] - costs[i]) / prices[i] * 100.0;
+                    validCount++;
+                }
+            }
+
+            return validCount > 0 ? sumMargin / validCount : 0;
+        }
+
+        static int FindTopSalesIndex(int[] dailySales, int count)
+        {
+            if (count == 0) return -1;
+
+            int topIdx = 0;
+            for (int i = 1; i < count; i++)
+            {
+                if (dailySales[i] > dailySales[topIdx])
+                {
+                    topIdx = i;
+                }
+            }
+            return topIdx;
+        }
+
         static void PrintDrinks(int[] ids, string[] names, double[] volumes, double[] prices, double[] costs, int[] dailySales, bool[] inMenu, int[] categoryIds, int count)
         {
             if (count == 0)
@@ -145,13 +179,22 @@ namespace CoffeeShop
                 return;
             }
 
-            Console.WriteLine($"{"№",4} {"Назва",-18} {"Об'єм",7} {"Ціна",8} {"Собів.",8} {"Прод.",7} {"В меню",8} {"Кат.",5}");
+            Console.WriteLine($"{"№",4} {"Назва",-16} {"Об'єм",6} {"Ціна",7} {"Собів.",7} {"Маржа%",7} {"Прод.",6} {"В меню",7} {"Кат.",5}");
             for (int i = 0; i < count; i++)
             {
                 string status = inMenu[i] ? "так" : "ні";
-                Console.WriteLine($"{ids[i],4} {names[i],-18} {volumes[i],7:F2} {prices[i],8:F2} {costs[i],8:F2} {dailySales[i],7} {status,8} {categoryIds[i],5}");
+                double margin = prices[i] > 0 ? (prices[i] - costs[i]) / prices[i] * 100.0 : 0;
+                Console.WriteLine($"{ids[i],4} {names[i],-16} {volumes[i],6:F2} {prices[i],7:F2} {costs[i],7:F2} {margin,7:F1} {dailySales[i],6} {status,7} {categoryIds[i],5}");
             }
-            Console.WriteLine($"\nЗаписів: {count}.");
+
+            double avgMargin = CalculateAverageMargin(prices, costs, count);
+            int topIdx = FindTopSalesIndex(dailySales, count);
+
+            Console.WriteLine($"\nЗаписів: {count}. Середня маржинальність: {avgMargin:F1}%.");
+            if (topIdx >= 0)
+            {
+                Console.WriteLine($"Топ продажів: {names[topIdx]} ({dailySales[topIdx]} порц./день).");
+            }
         }
 
         static string ReadText(string prompt, int minLength)
@@ -205,7 +248,6 @@ namespace CoffeeShop
                 Console.WriteLine($"Помилка: введіть ціле число від {min} до {max}.");
             }
         }
-
         static void Pause()
         {
             Console.WriteLine("\nНатисніть будь-яку клавішу...");

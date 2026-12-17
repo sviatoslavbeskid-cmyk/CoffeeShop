@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Text;
 
 namespace CoffeeShop
@@ -43,6 +44,13 @@ namespace CoffeeShop
             return s;
         }
 
+        static string Fit(string val, int width)
+        {
+            if (val == null) val = "";
+            if (val.Length <= width) return val.PadRight(width);
+            return val.Substring(0, width - 1) + "…";
+        }
+
         static bool LooksLikeName(string s)
         {
             int letters = 0;
@@ -85,16 +93,16 @@ namespace CoffeeShop
             int rows = grid.GetLength(0), cols = grid.GetLength(1), rowGrand = 0, colGrand = 0;
             int[] colSums = new int[cols];
 
-            Console.WriteLine($"\n{"Категорія",-16} {"В меню",8} {"Не в меню",10} {"Разом",8}");
+            Console.WriteLine($"\n{Fit("Категорія", 16)} {"В меню",8} {"Не в меню",10} {"Разом",8}");
             for (int i = 0; i < rows; i++)
             {
-                Console.Write($"{cNames[i],-16}");
+                Console.Write(Fit(cNames[i], 16));
                 int rSum = 0;
                 for (int j = 0; j < cols; j++) { Console.Write($"{grid[i, j],9}"); rSum += grid[i, j]; colSums[j] += grid[i, j]; }
                 rowGrand += rSum;
                 Console.WriteLine($"{rSum,8}");
             }
-            Console.Write($"{"Разом",-16}");
+            Console.Write(Fit("Разом", 16));
             for (int j = 0; j < cols; j++) { Console.Write($"{colSums[j],9}"); colGrand += colSums[j]; }
             Console.WriteLine($"{rowGrand,8}\nПеревірка: рядки={rowGrand}, стовпці={colGrand} ({(rowGrand == colGrand ? "ОК" : "Помилка")}).");
         }
@@ -118,7 +126,7 @@ namespace CoffeeShop
             if (a == "1")
             {
                 if (cCount == 0) { Console.WriteLine("Довідник порожній."); return; }
-                for (int i = 0; i < cCount; i++) Console.WriteLine($"{cIds[i],2} {cNames[i],-16} {(cAct[i] ? "активна" : "вимкнена")}");
+                for (int i = 0; i < cCount; i++) Console.WriteLine($"{cIds[i],2} {Fit(cNames[i], 16)} {(cAct[i] ? "активна" : "вимкнена")}");
             }
             else if (a == "2")
             {
@@ -170,8 +178,8 @@ namespace CoffeeShop
 
         static void PrintRow(int i, int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, bool head, int[] cIds, string[] cNames, int cCount)
         {
-            if (head) Console.WriteLine($"{"№",3} {"Назва",-18} {"Об'єм",5} {"Ціна",6} {"Собів",6} {"Прод",5} {"Меню",5} {"Категорія",-14}");
-            Console.WriteLine($"{ids[i],3} {names[i],-18} {vol[i],5:F2} {pr[i],6:F1} {cost[i],6:F1} {sales[i],5} {(menu[i] ? "так" : "ні"),5} {CatName(cat[i], cIds, cNames, cCount),-14}");
+            if (head) Console.WriteLine($"{"№",3} {Fit("Назва", 18)} {"Об'єм",5} {"Ціна",6} {"Собів",6} {"Прод",5} {"Меню",5} {Fit("Категорія", 14)}");
+            Console.WriteLine($"{ids[i],3} {Fit(names[i], 18)} {vol[i],5:F2} {pr[i],6:F1} {cost[i],6:F1} {sales[i],5} {(menu[i] ? "так" : "ні"),5} {Fit(CatName(cat[i], cIds, cNames, cCount), 14)}");
         }
 
         static void PrintDrinks(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, int count, int[] cIds, string[] cNames, int cCount)

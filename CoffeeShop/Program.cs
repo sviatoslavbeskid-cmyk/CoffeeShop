@@ -20,194 +20,121 @@ namespace CoffeeShop
             bool[] inMenu = new bool[Capacity];
             int[] categoryIds = new int[Capacity];
 
-            int count = 0;
-            int nextId = 1;
+            int count = 0, nextId = 1;
             bool running = true;
 
             while (running)
             {
-                ShowMenu();
+                Console.WriteLine("=== Кав'ярня ===\n1-Показати | 2-Додати | 3-Пошук | 4-Змінити | 5-Видалити | 6-Підсумки | 7-Тест-дані | 0-Вихід");
+                Console.Write("Вибір: ");
                 string choice = Console.ReadLine();
                 Console.WriteLine();
 
                 switch (choice)
                 {
-                    case "1":
-                        PrintDrinks(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, count);
-                        Pause();
-                        break;
-                    case "2":
-                        AddDrink(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, ref count, ref nextId, Capacity);
-                        Pause();
-                        break;
-                    case "3": Console.WriteLine("Поки не зроблено."); Pause(); break;
+                    case "1": PrintDrinks(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, count); Pause(); break;
+                    case "2": AddDrink(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, ref count, ref nextId, Capacity); Pause(); break;
+                    case "3": SearchDrinks(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, count); Pause(); break;
                     case "4": Console.WriteLine("Поки не зроблено."); Pause(); break;
                     case "5": Console.WriteLine("Поки не зроблено."); Pause(); break;
                     case "6": Console.WriteLine("Поки не зроблено."); Pause(); break;
-                    case "7": Console.WriteLine("Поки не зроблено."); Pause(); break;
-                    case "8": Console.WriteLine("Поки не зроблено."); Pause(); break;
-                    case "9": Console.WriteLine("Поки не зроблено."); Pause(); break;
-                    case "10":
-                        FillSampleData(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, ref count, ref nextId, Capacity);
-                        Pause();
-                        break;
+                    case "7": FillSampleData(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, ref count, ref nextId, Capacity); Pause(); break;
                     case "0": running = false; break;
                     default: Console.WriteLine("Немає такого пункту."); Pause(); break;
                 }
             }
         }
 
-        static void ShowMenu()
+        static int FindIndexById(int[] ids, int count, int id)
         {
-            Console.WriteLine("=== Кав'ярня ===");
-            Console.WriteLine("1 - Показати всі записи");
-            Console.WriteLine("2 - Додати запис");
-            Console.WriteLine("3 - Знайти за умовою (поки не зроблено)");
-            Console.WriteLine("4 - Змінити запис (поки не зроблено)");
-            Console.WriteLine("5 - Видалити запис (поки не зроблено)");
-            Console.WriteLine("6 - Зведена таблиця (поки не зроблено)");
-            Console.WriteLine("7 - Зберегти у файл (поки не зроблено)");
-            Console.WriteLine("8 - Завантажити з файлу (поки не зроблено)");
-            Console.WriteLine("9 - Експорт у CSV (поки не зроблено)");
-            Console.WriteLine("10 - Заповнити тестовими даними (6 записів)");
-            Console.WriteLine("0 - Вихід");
-            Console.Write("Ваш вибір: ");
+            for (int i = 0; i < count; i++)
+                if (ids[i] == id) return i;
+            return -1;
         }
 
-        static void AddDrink(int[] ids, string[] names, double[] volumes, double[] prices, double[] costs, int[] dailySales, bool[] inMenu, int[] categoryIds, ref int count, ref int nextId, int capacity)
+        static void PrintRow(int i, int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, bool header)
         {
-            if (count == capacity)
+            if (header) Console.WriteLine($"{"№",3} {"Назва",-15} {"Об'єм",6} {"Ціна",7} {"Собів.",7} {"Прод.",6} {"Меню",5} {"Кат",4}");
+            Console.WriteLine($"{ids[i],3} {names[i],-15} {vol[i],6:F2} {pr[i],7:F2} {cost[i],7:F2} {sales[i],6} {(menu[i] ? "так" : "ні"),5} {cat[i],4}");
+        }
+
+        static void SearchDrinks(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, int count)
+        {
+            if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
+
+            Console.Write("Пошук: 1 - за назвою, 2 - за ціною: ");
+            string mode = Console.ReadLine();
+            int found = 0;
+
+            if (mode == "1")
             {
-                Console.WriteLine("Сховище заповнене.");
-                return;
+                string q = ReadText("Частина назви: ", 1);
+                for (int i = 0; i < count; i++)
+                    if (names[i].Contains(q)) PrintRow(i, ids, names, vol, pr, cost, sales, menu, cat, found++ == 0);
             }
+            else if (mode == "2")
+            {
+                double from = ReadDouble("Від: ", 0, 10000), to = ReadDouble("До: ", 0, 10000);
+                if (from > to) { Console.WriteLine("Помилка: нижня межа більша за верхню."); return; }
+                for (int i = 0; i < count; i++)
+                    if (pr[i] >= from && pr[i] <= to) PrintRow(i, ids, names, vol, pr, cost, sales, menu, cat, found++ == 0);
+            }
+            else { Console.WriteLine("Невірний режим."); return; }
 
-            string name = ReadText("Назва напою: ", 2);
-            double volume = ReadDouble("Об'єм (0.05 - 1.5 л): ", 0.05, 1.5);
-            double price = ReadDouble("Ціна (10 - 1000 грн): ", 10, 1000);
-            double cost = ReadDouble($"Собівартість (1 - {price} грн): ", 1, price);
-            int sales = ReadInt("Кількість продажів за день (0 - 5000): ", 0, 5000);
-            bool available = ReadBool("Чи є в меню (так/ні): ");
-            int categoryId = ReadInt("Код категорії напою (1 - 10): ", 1, 10);
+            Console.WriteLine(found == 0 ? "Нічого не знайдено." : $"\nЗнайдено: {found}.");
+        }
 
-            ids[count] = nextId;
-            names[count] = name;
-            volumes[count] = volume;
-            prices[count] = price;
-            costs[count] = cost;
-            dailySales[count] = sales;
-            inMenu[count] = available;
-            categoryIds[count] = categoryId;
+        static void AddDrink(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, ref int count, ref int nextId, int cap)
+        {
+            if (count == cap) { Console.WriteLine("Сховище заповнене."); return; }
 
+            names[count] = ReadText("Назва: ", 2);
+            vol[count] = ReadDouble("Об'єм (0.05-1.5): ", 0.05, 1.5);
+            pr[count] = ReadDouble("Ціна (10-1000): ", 10, 1000);
+            cost[count] = ReadDouble($"Собівартість (1-{pr[count]}): ", 1, pr[count]);
+            sales[count] = ReadInt("Продажі (0-5000): ", 0, 5000);
+            menu[count] = ReadBool("В меню (так/ні): ");
+            cat[count] = ReadInt("Категорія (1-10): ", 1, 10);
+            ids[count] = nextId++;
             count++;
-            nextId++;
 
-            Console.WriteLine($"Додано напій №{ids[count - 1]}.");
+            Console.WriteLine($"Додано №{ids[count - 1]}.");
         }
 
-        static void FillSampleData(int[] ids, string[] names, double[] volumes, double[] prices, double[] costs, int[] dailySales, bool[] inMenu, int[] categoryIds, ref int count, ref int nextId, int capacity)
+        static void FillSampleData(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, ref int count, ref int nextId, int cap)
         {
-            string[] sampleNames = { "Еспресо", "Капучино", "Лате", "Американо", "Флет Вайт", "Матча Лате" };
-            double[] sampleVolumes = { 0.05, 0.25, 0.35, 0.20, 0.20, 0.30 };
-            double[] samplePrices = { 35.0, 55.0, 65.0, 40.0, 60.0, 80.0 };
-            double[] sampleCosts = { 12.0, 20.0, 24.0, 14.0, 22.0, 35.0 };
-            int[] sampleSales = { 45, 72, 68, 50, 38, 25 };
-            bool[] sampleInMenu = { true, true, true, true, true, false };
-            int[] sampleCats = { 1, 2, 2, 1, 2, 3 };
+            string[] n = { "Еспресо", "Капучино", "Лате", "Американо", "Флет Вайт", "Матча Лате" };
+            double[] v = { 0.05, 0.25, 0.35, 0.20, 0.20, 0.30 };
+            double[] p = { 35, 55, 65, 40, 60, 80 };
+            double[] c = { 12, 20, 24, 14, 22, 35 };
+            int[] s = { 45, 72, 68, 50, 38, 25 };
+            bool[] m = { true, true, true, true, true, false };
+            int[] ct = { 1, 2, 2, 1, 2, 3 };
 
-            int added = 0;
-            for (int i = 0; i < sampleNames.Length; i++)
+            for (int i = 0; i < n.Length && count < cap; i++, count++, nextId++)
             {
-                if (count == capacity) break;
-
-                ids[count] = nextId;
-                names[count] = sampleNames[i];
-                volumes[count] = sampleVolumes[i];
-                prices[count] = samplePrices[i];
-                costs[count] = sampleCosts[i];
-                dailySales[count] = sampleSales[i];
-                inMenu[count] = sampleInMenu[i];
-                categoryIds[count] = sampleCats[i];
-
-                count++;
-                nextId++;
-                added++;
+                ids[count] = nextId; names[count] = n[i]; vol[count] = v[i];
+                pr[count] = p[i]; cost[count] = c[i]; sales[count] = s[i];
+                menu[count] = m[i]; cat[count] = ct[i];
             }
-
-            Console.WriteLine($"Додано тестових записів: {added}.");
+            Console.WriteLine("Тестові дані додано.");
         }
 
-        static double CalculateAverageMargin(double[] prices, double[] costs, int count)
+        static void PrintDrinks(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, int count)
         {
-            if (count == 0) return 0;
-
-            double sumMargin = 0;
-            int validCount = 0;
-
-            for (int i = 0; i < count; i++)
-            {
-                if (prices[i] > 0)
-                {
-                    sumMargin += (prices[i] - costs[i]) / prices[i] * 100.0;
-                    validCount++;
-                }
-            }
-
-            return validCount > 0 ? sumMargin / validCount : 0;
+            if (count == 0) { Console.WriteLine("Записів немає."); return; }
+            for (int i = 0; i < count; i++) PrintRow(i, ids, names, vol, pr, cost, sales, menu, cat, i == 0);
+            Console.WriteLine($"\nУсього записів: {count}.");
         }
 
-        static int FindTopSalesIndex(int[] dailySales, int count)
-        {
-            if (count == 0) return -1;
-
-            int topIdx = 0;
-            for (int i = 1; i < count; i++)
-            {
-                if (dailySales[i] > dailySales[topIdx])
-                {
-                    topIdx = i;
-                }
-            }
-            return topIdx;
-        }
-
-        static void PrintDrinks(int[] ids, string[] names, double[] volumes, double[] prices, double[] costs, int[] dailySales, bool[] inMenu, int[] categoryIds, int count)
-        {
-            if (count == 0)
-            {
-                Console.WriteLine("Записів поки немає.");
-                return;
-            }
-
-            Console.WriteLine($"{"№",4} {"Назва",-16} {"Об'єм",6} {"Ціна",7} {"Собів.",7} {"Маржа%",7} {"Прод.",6} {"В меню",7} {"Кат.",5}");
-            for (int i = 0; i < count; i++)
-            {
-                string status = inMenu[i] ? "так" : "ні";
-                double margin = prices[i] > 0 ? (prices[i] - costs[i]) / prices[i] * 100.0 : 0;
-                Console.WriteLine($"{ids[i],4} {names[i],-16} {volumes[i],6:F2} {prices[i],7:F2} {costs[i],7:F2} {margin,7:F1} {dailySales[i],6} {status,7} {categoryIds[i],5}");
-            }
-
-            double avgMargin = CalculateAverageMargin(prices, costs, count);
-            int topIdx = FindTopSalesIndex(dailySales, count);
-
-            Console.WriteLine($"\nЗаписів: {count}. Середня маржинальність: {avgMargin:F1}%.");
-            if (topIdx >= 0)
-            {
-                Console.WriteLine($"Топ продажів: {names[topIdx]} ({dailySales[topIdx]} порц./день).");
-            }
-        }
-
-        static string ReadText(string prompt, int minLength)
+        static string ReadText(string prompt, int min)
         {
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine();
-                if (!string.IsNullOrWhiteSpace(input) && input.Trim().Length >= minLength)
-                {
-                    return input.Trim();
-                }
-                Console.WriteLine($"Помилка: текст має містити щонайменше {minLength} символи.");
+                string s = Console.ReadLine()?.Trim();
+                if (!string.IsNullOrEmpty(s) && s.Length >= min) return s;
+                Console.WriteLine($"Мінімум {min} симв.");
             }
         }
 
@@ -216,10 +143,10 @@ namespace CoffeeShop
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine()?.Trim().ToLower();
-                if (input == "так") return true;
-                if (input == "ні") return false;
-                Console.WriteLine("Помилка: введіть «так» або «ні».");
+                string s = Console.ReadLine()?.Trim().ToLower();
+                if (s == "так") return true;
+                if (s == "ні") return false;
+                Console.WriteLine("Введіть так або ні.");
             }
         }
 
@@ -228,11 +155,8 @@ namespace CoffeeShop
             while (true)
             {
                 Console.Write(prompt);
-                if (double.TryParse(Console.ReadLine(), out double value) && value >= min && value <= max)
-                {
-                    return value;
-                }
-                Console.WriteLine($"Помилка: введіть число від {min} до {max}.");
+                if (double.TryParse(Console.ReadLine(), out double val) && val >= min && val <= max) return val;
+                Console.WriteLine($"Число від {min} до {max}.");
             }
         }
 
@@ -241,18 +165,11 @@ namespace CoffeeShop
             while (true)
             {
                 Console.Write(prompt);
-                if (int.TryParse(Console.ReadLine(), out int value) && value >= min && value <= max)
-                {
-                    return value;
-                }
-                Console.WriteLine($"Помилка: введіть ціле число від {min} до {max}.");
+                if (int.TryParse(Console.ReadLine(), out int val) && val >= min && val <= max) return val;
+                Console.WriteLine($"Ціле від {min} до {max}.");
             }
         }
-        static void Pause()
-        {
-            Console.WriteLine("\nНатисніть будь-яку клавішу...");
-            Console.ReadKey(true);
-            Console.Clear();
-        }
+
+        static void Pause() { Console.WriteLine("\nНатисніть клавішу..."); Console.ReadKey(true); Console.Clear(); }
     }
 }

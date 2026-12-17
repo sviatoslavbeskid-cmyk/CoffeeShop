@@ -131,6 +131,9 @@ namespace CoffeeShop
         static void ImportCsv(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat,
             ref int count, ref int nextId, int cap, int[] cIds, string[] cNames, bool[] cAct, ref int cCount, ref int nextCId, int cCap, ref bool dirty)
         {
+            Console.Write("Режим імпорту (1 - замінити наявні, 2 - додати до наявних): ");
+            bool appendMode = Norm(Console.ReadLine() ?? "") == "2";
+
             string path = PathTo("records.csv");
             string[] lines;
             try
@@ -142,8 +145,9 @@ namespace CoffeeShop
             catch (UnauthorizedAccessException) { Console.WriteLine("Немає прав на читання файлу."); return; }
             catch (IOException e) { Console.WriteLine($"Файл недоступний (можливо, відкритий в Excel): {e.Message}"); return; }
 
-            count = 0; nextId = 1;
-            int readTotal = 0, accepted = 0, rejected = 0;
+            if (!appendMode) { count = 0; nextId = 1; }
+
+            int readTotal = 0, accepted = 0, rejected = 0, overflowSkipped = 0;
             string report = "";
 
             for (int i = 0; i < lines.Length; i++)
@@ -203,10 +207,15 @@ namespace CoffeeShop
                     report += $"  рядок {lineNum}: переповнений довідник категорій\n";
                     continue;
                 }
-                if (count == cap) break;
+                if (count == cap)
+                {
+                    overflowSkipped++;
+                    continue;
+                }
 
-                ids[count] = id; names[count] = title; vol[count] = v; pr[count] = price; cost[count] = c; sales[count] = sl; menu[count] = inM; cat[count++] = catId;
-                if (id >= nextId) nextId = id + 1;
+                int assignedId = appendMode ? nextId++ : id;
+                ids[count] = assignedId; names[count] = title; vol[count] = v; pr[count] = price; cost[count] = c; sales[count] = sl; menu[count] = inM; cat[count++] = catId;
+                if (assignedId >= nextId) nextId = assignedId + 1;
                 accepted++;
             }
 
@@ -215,6 +224,7 @@ namespace CoffeeShop
             Console.WriteLine($"Прийнято: {accepted}");
             Console.WriteLine($"Відкинуто: {rejected}");
             if (rejected > 0) Console.Write(report);
+            if (overflowSkipped > 0) Console.WriteLine($"Поза межами сховища (переповнення): {overflowSkipped}");
         }
         static void SaveAll(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, int count,
             int[] cIds, string[] cNames, bool[] cAct, int cCount, int[] uIds, string[] uLogins, int[] uHashes, string[] uNames, string[] uRoles, bool[] uAct, int uCount, ref bool dirty)

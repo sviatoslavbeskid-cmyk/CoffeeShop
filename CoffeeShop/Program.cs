@@ -37,12 +37,41 @@ namespace CoffeeShop
                     case "3": SearchDrinks(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, count); Pause(); break;
                     case "4": EditDrink(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, count); Pause(); break;
                     case "5": DeleteDrink(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, ref count); Pause(); break;
-                    case "6": Console.WriteLine("Поки не зроблено."); Pause(); break;
+                    case "6": ShowSummary(ids, names, prices, costs, dailySales, count); Pause(); break;
                     case "7": FillSampleData(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, ref count, ref nextId, Capacity); Pause(); break;
                     case "0": running = false; break;
                     default: Console.WriteLine("Немає такого пункту."); Pause(); break;
                 }
             }
+        }
+
+        static void CalculateSummary(int[] ids, double[] pr, double[] cost, int[] sales, int count,
+            out double avgMargin, out int topIdx, out double maxPr, out int maxId, out double minPr, out int minId, out double avgPr)
+        {
+            double sumMargin = 0, sumPr = 0;
+            maxPr = minPr = pr[0];
+            maxId = minId = ids[0];
+            topIdx = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                if (pr[i] > 0) sumMargin += (pr[i] - cost[i]) / pr[i] * 100.0;
+                sumPr += pr[i];
+                if (pr[i] > maxPr) { maxPr = pr[i]; maxId = ids[i]; }
+                if (pr[i] < minPr) { minPr = pr[i]; minId = ids[i]; }
+                if (sales[i] > sales[topIdx]) topIdx = i;
+            }
+            avgMargin = sumMargin / count;
+            avgPr = sumPr / count;
+        }
+
+        static void ShowSummary(int[] ids, string[] names, double[] pr, double[] cost, int[] sales, int count)
+        {
+            if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
+
+            CalculateSummary(ids, pr, cost, sales, count, out double avgM, out int topIdx, out double maxP, out int maxId, out double minP, out int minId, out double avgP);
+            Console.WriteLine($"Записів: {count} | Середня маржа: {avgM:F1}% | Топ продажів: {names[topIdx]} ({sales[topIdx]} шт.)");
+            Console.WriteLine($"Макс. ціна: {maxP:F2} грн (№{maxId}) | Мін. ціна: {minP:F2} грн (№{minId}) | Середня ціна: {avgP:F2} грн");
         }
 
         static int FindIndexById(int[] ids, int count, int id)
@@ -159,12 +188,10 @@ namespace CoffeeShop
         {
             string[] n = { "Еспресо", "Капучино", "Лате", "Американо", "Флет Вайт", "Матча Лате" };
             double[] v = { 0.05, 0.25, 0.35, 0.20, 0.20, 0.30 };
-            double[] p = { 35, 55, 65, 40, 60, 80 };
-            double[] c = { 12, 20, 24, 14, 22, 35 };
+            double[] p = { 35, 55, 65, 40, 60, 80 }; double[] c = { 12, 20, 24, 14, 22, 35 };
             int[] s = { 45, 72, 68, 50, 38, 25 };
             bool[] m = { true, true, true, true, true, false };
             int[] ct = { 1, 2, 2, 1, 2, 3 };
-
             for (int i = 0; i < n.Length && count < cap; i++, count++, nextId++)
             {
                 ids[count] = nextId; names[count] = n[i]; vol[count] = v[i];
@@ -173,14 +200,12 @@ namespace CoffeeShop
             }
             Console.WriteLine("Тестові дані додано.");
         }
-
         static void PrintDrinks(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, int count)
         {
             if (count == 0) { Console.WriteLine("Записів немає."); return; }
             for (int i = 0; i < count; i++) PrintRow(i, ids, names, vol, pr, cost, sales, menu, cat, i == 0);
             Console.WriteLine($"\nУсього записів: {count}.");
         }
-
         static string ReadText(string prompt, int min)
         {
             while (true)
@@ -191,7 +216,6 @@ namespace CoffeeShop
                 Console.WriteLine($"Мінімум {min} симв.");
             }
         }
-
         static bool ReadBool(string prompt)
         {
             while (true)

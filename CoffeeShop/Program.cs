@@ -12,39 +12,29 @@ namespace CoffeeShop
 
             while (running)
             {
-                Console.WriteLine("=== Кав'ярня ===");
-                Console.WriteLine("1 - Довідка про тему");
-                Console.WriteLine("2 - Табулювання цін");
-                Console.WriteLine("3 - Таблиця продажів");
-                Console.WriteLine("0 - Вихід");
-                Console.Write("Ваш вибір: ");
-
+                ShowMenu();
                 string choice = Console.ReadLine();
                 Console.WriteLine();
 
                 switch (choice)
                 {
-                    case "1":
-                        ShowAbout();
-                        Pause();
-                        break;
-                    case "2":
-                        ShowPriceTable();
-                        Pause();
-                        break;
-                    case "3":
-                        ShowSalesTable();
-                        Pause();
-                        break;
-                    case "0":
-                        running = false;
-                        break;
-                    default:
-                        Console.WriteLine("Немає такого пункту.");
-                        Pause();
-                        break;
+                    case "1": ShowAbout(); Pause(); break;
+                    case "2": HandlePriceTabulation(); Pause(); break;
+                    case "3": HandleSalesTable(); Pause(); break;
+                    case "0": running = false; break;
+                    default: Console.WriteLine("Немає такого пункту."); Pause(); break;
                 }
             }
+        }
+
+        static void ShowMenu()
+        {
+            Console.WriteLine("=== Кав'ярня ===");
+            Console.WriteLine("1 - Довідка про тему");
+            Console.WriteLine("2 - Табулювання цін");
+            Console.WriteLine("3 - Таблиця продажів");
+            Console.WriteLine("0 - Вихід");
+            Console.Write("Ваш вибір: ");
         }
 
         static void ShowAbout()
@@ -54,17 +44,22 @@ namespace CoffeeShop
             Console.WriteLine("Поля: int код, string назва, double об'єм, double ціна, double собівартість, int продажі, bool в меню, int код категорії.");
         }
 
-        static void ShowPriceTable()
+        static double CalculateDrinkPrice(double volume)
+        {
+            return 15.0 + volume * 120.0;
+        }
+
+        static void HandlePriceTabulation()
         {
             Console.WriteLine($"{"Об'єм (л)",10} {"Ціна (грн)",12}");
             for (double v = 0.10; v <= 0.50 + 1e-9; v += 0.05)
             {
-                double price = 15.0 + v * 120.0;
+                double price = CalculateDrinkPrice(v);
                 Console.WriteLine($"{v,10:F2} {price,12:F2}");
             }
         }
 
-        static void ShowSalesTable()
+        static void HandleSalesTable()
         {
             Console.Write("Рядків (категорій): ");
             if (!int.TryParse(Console.ReadLine(), out int rows) || rows <= 0)

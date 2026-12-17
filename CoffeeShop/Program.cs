@@ -34,7 +34,11 @@ namespace CoffeeShop
                         PrintPrices(prices, count);
                         Pause();
                         break;
-                    case "6": Console.WriteLine("Поки не зроблено."); Pause(); break;
+                    case "6":
+                        int number = ReadInt("Введіть номер запису для видалення: ", 0, Capacity);
+                        RemoveAt(prices, ref count, number - 1);
+                        Pause();
+                        break;
                     case "7":
                         if (count == 0)
                             Console.WriteLine("Набір порожній, статистику порахувати неможливо.");
@@ -86,6 +90,22 @@ namespace CoffeeShop
             }
             values[count] = newValue;
             count++;
+        }
+
+        static void RemoveAt(double[] values, ref int count, int index)
+        {
+            if (index < 0 || index >= count)
+            {
+                Console.WriteLine("Помилка: запису з таким номером не існує.");
+                return;
+            }
+
+            for (int i = index; i < count - 1; i++)
+            {
+                values[i] = values[i + 1];
+            }
+            count--;
+            Console.WriteLine("Запис успішно видалено.");
         }
 
         static void PrintPrices(double[] values, int count)

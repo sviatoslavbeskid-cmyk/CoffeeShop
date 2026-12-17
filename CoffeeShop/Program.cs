@@ -44,6 +44,44 @@ namespace CoffeeShop
             Console.WriteLine("Поля: int код, string назва, double об'єм, double ціна, double собівартість, int продажі, bool в меню, int код категорії.");
         }
 
+        static double ReadDouble(string prompt, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (!double.TryParse(Console.ReadLine(), out double value))
+                {
+                    Console.WriteLine("Помилка: введіть число.");
+                    continue;
+                }
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: значення має бути від {min} до {max}.");
+                    continue;
+                }
+                return value;
+            }
+        }
+
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (!int.TryParse(Console.ReadLine(), out int value))
+                {
+                    Console.WriteLine("Помилка: введіть ціле число.");
+                    continue;
+                }
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: значення має бути від {min} до {max}.");
+                    continue;
+                }
+                return value;
+            }
+        }
+
         static double CalculateDrinkPrice(double volume)
         {
             return 15.0 + volume * 120.0;
@@ -61,25 +99,14 @@ namespace CoffeeShop
 
         static void HandlePriceTabulation()
         {
-            PrintPriceTable(0.10, 0.50, 0.05);
+            double from = ReadDouble("Початковий об'єм (0.05 - 1.0 л): ", 0.05, 1.0);
+            double to = ReadDouble($"Кінцевий об'єм ({from} - 2.0 л): ", from, 2.0);
+            double step = ReadDouble("Крок (0.01 - 0.5 л): ", 0.01, 0.5);
+            PrintPriceTable(from, to, step);
         }
 
-        static void HandleSalesTable()
+        static void PrintSalesTable(int rows, int cols)
         {
-            Console.Write("Рядків (категорій): ");
-            if (!int.TryParse(Console.ReadLine(), out int rows) || rows <= 0)
-            {
-                Console.WriteLine("Помилка вводу.");
-                return;
-            }
-
-            Console.Write("Стовпців (днів): ");
-            if (!int.TryParse(Console.ReadLine(), out int cols) || cols <= 0)
-            {
-                Console.WriteLine("Помилка вводу.");
-                return;
-            }
-
             int[] colSums = new int[cols];
             int total = 0;
 
@@ -107,6 +134,13 @@ namespace CoffeeShop
             for (int c = 0; c < cols; c++)
                 Console.Write($"{colSums[c],8}");
             Console.WriteLine($"{total,8}");
+        }
+
+        static void HandleSalesTable()
+        {
+            int rows = ReadInt("Рядків (категорій, 1 - 20): ", 1, 20);
+            int cols = ReadInt("Стовпців (днів, 1 - 14): ", 1, 14);
+            PrintSalesTable(rows, cols);
         }
 
         static void Pause()

@@ -20,38 +20,51 @@ namespace CoffeeShop
 
             while (true)
             {
-                int currentUser = -1;
-                while (currentUser == -1)
+                int cur = -1;
+                while (cur == -1)
                 {
                     Console.Write("\n=== Кав'ярня: Авторизація ===\n1-Увійти | 2-Реєстрація | 3-Дослід кодів | 0-Вихід\nВибір: ");
                     string auth = Console.ReadLine();
                     if (auth == "0") return;
-                    if (auth == "1") currentUser = LoginUser(uLogins, uHashes, uAct, uCount);
+                    if (auth == "1") cur = LoginUser(uLogins, uHashes, uAct, uCount);
                     else if (auth == "2") RegisterUser(uIds, uLogins, uHashes, uFullNames, uRoles, uAct, ref uCount, ref nextUId, UserCap);
                     else if (auth == "3") RunEncodingExperiment();
                 }
 
-                Console.WriteLine($"\nВітаємо, {uFullNames[currentUser]} ({uRoles[currentUser]})!");
-                while (currentUser != -1)
+                Console.WriteLine($"\nВітаємо, {uFullNames[cur]} ({uRoles[cur]})!");
+                while (cur != -1)
                 {
-                    Console.Write("\n=== Кав'ярня ===\n1-Список | 2-Додати | 3-Пошук | 4-Змінити | 5-Видалити | 6-Зведена | 7-Довідник | 8-Тест | 9-Дослід кодів | 0-Вийти з акаунта\nВибір: ");
+                    string role = uRoles[cur];
+                    if (role == "адміністратор")
+                        Console.Write("\n=== Меню (Адміністратор) ===\n1-Список | 2-Додати | 3-Пошук | 4-Змінити | 5-Видалити | 6-Зведена | 7-Довідник | 8-Тест | 9-Дослід кодів | 10-Змінити пароль | 0-Вихід з акаунта\nВибір: ");
+                    else
+                        Console.Write("\n=== Меню (Користувач) ===\n1-Список | 3-Пошук | 6-Зведена | 9-Дослід кодів | 10-Змінити пароль | 0-Вихід з акаунта\nВибір: ");
+
                     string ch = Console.ReadLine();
-                    if (ch == "0") { currentUser = -1; break; }
+                    if (ch == "0") { cur = -1; break; }
                     switch (ch)
                     {
                         case "1": PrintDrinks(ids, names, vol, pr, cost, sales, menu, cat, count, cIds, cNames, cCount); break;
-                        case "2": AddDrink(ids, names, vol, pr, cost, sales, menu, cat, ref count, ref nextId, Cap, cIds, cNames, cAct, cCount); break;
+                        case "2": AddDrink(role, ids, names, vol, pr, cost, sales, menu, cat, ref count, ref nextId, Cap, cIds, cNames, cAct, cCount); break;
                         case "3": SearchDrinks(ids, names, vol, pr, cost, sales, menu, cat, count, cIds, cNames, cCount); break;
-                        case "4": EditDrink(ids, names, pr, sales, menu, cat, count, cIds, cNames, cAct, cCount); break;
-                        case "5": DeleteDrink(ids, names, vol, pr, cost, sales, menu, cat, ref count); break;
+                        case "4": EditDrink(role, ids, names, pr, sales, menu, cat, count, cIds, cNames, cAct, cCount); break;
+                        case "5": DeleteDrink(role, ids, names, vol, pr, cost, sales, menu, cat, ref count); break;
                         case "6": ShowPivot(cat, menu, sales, count, cIds, cNames, cCount); break;
-                        case "7": ManageCats(cIds, cNames, cAct, ref cCount, ref nextCId, CatCap); break;
-                        case "8": FillSample(ids, names, vol, pr, cost, sales, menu, cat, ref count, ref nextId, Cap, cIds, cNames, cAct, ref cCount, ref nextCId, CatCap); break;
+                        case "7": ManageCats(role, cIds, cNames, cAct, ref cCount, ref nextCId, CatCap); break;
+                        case "8": FillSample(role, ids, names, vol, pr, cost, sales, menu, cat, ref count, ref nextId, Cap, cIds, cNames, cAct, ref cCount, ref nextCId, CatCap); break;
                         case "9": RunEncodingExperiment(); break;
+                        case "10": ChangePassword(cur, uHashes); break;
                         default: Console.WriteLine("Немає такого пункту."); break;
                     }
                 }
             }
+        }
+
+        static bool RequireAdmin(string role)
+        {
+            if (role == "адміністратор") return true;
+            Console.WriteLine("Доступ заборонено: потрібні права адміністратора.");
+            return false;
         }
 
         static void EnsureDefaultAdmin(int[] uIds, string[] logins, int[] hashes, string[] fullNames, string[] roles, bool[] act, ref int uCount, ref int nextUId)
@@ -92,6 +105,21 @@ namespace CoffeeShop
 
             Console.WriteLine("Неправильний логін або пароль.");
             return -1;
+        }
+
+        static void ChangePassword(int cur, int[] hashes)
+        {
+            string oldPass = ReadPassword("Поточний пароль: ");
+            if (PasswordHash(oldPass) != hashes[cur]) { Console.WriteLine("Неправильний поточний пароль."); return; }
+
+            string newPass1 = ReadPassword("Новий пароль (мін. 4 символи): ");
+            if (newPass1.Length < 4) { Console.WriteLine("Пароль закороткий."); return; }
+
+            string newPass2 = ReadPassword("Повторіть новий пароль: ");
+            if (newPass1 != newPass2) { Console.WriteLine("Нові паролі не збігаються."); return; }
+
+            hashes[cur] = PasswordHash(newPass1);
+            Console.WriteLine("Пароль успішно змінено.");
         }
 
         static string ReadLogin(string prompt, int min, int max)
@@ -178,10 +206,8 @@ namespace CoffeeShop
                 Console.WriteLine($"Лише літери, пробіл, дефіс, апостроф (мін. 2 літери, макс. {max}).");
             }
         }
-
         static bool MatchText(string text, string query, bool startsOnly) =>
-            startsOnly ? text.StartsWith(query, StringComparison.OrdinalIgnoreCase) : text.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
-
+        startsOnly ? text.StartsWith(query, StringComparison.OrdinalIgnoreCase) : text.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
         static int[,] BuildGrid(int[] cat, bool[] menu, int[] sales, int count, int[] cIds, int cCount, bool sumSales)
         {
             int[,] grid = new int[cCount, 2];
@@ -192,7 +218,6 @@ namespace CoffeeShop
             }
             return grid;
         }
-
         static void ShowPivot(int[] cat, bool[] menu, int[] sales, int count, int[] cIds, string[] cNames, int cCount)
         {
             if (cCount == 0 || count == 0) { Console.WriteLine("Недостатньо даних."); return; }
@@ -222,8 +247,9 @@ namespace CoffeeShop
             for (int i = 0; i < cCount; i++) if (cIds[i] == id) return i;
             return -1;
         }
-        static void ManageCats(int[] cIds, string[] cNames, bool[] cAct, ref int cCount, ref int nextId, int cap)
+        static void ManageCats(string role, int[] cIds, string[] cNames, bool[] cAct, ref int cCount, ref int nextId, int cap)
         {
+            if (!RequireAdmin(role)) return;
             Console.Write("1-Список | 2-Додати | 3-Вимкнути: ");
             string a = Console.ReadLine();
             if (a == "1")
@@ -257,8 +283,9 @@ namespace CoffeeShop
                 Console.WriteLine("Не існує або вимкнена.");
             }
         }
-        static void AddDrink(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, ref int count, ref int nextId, int cap, int[] cIds, string[] cNames, bool[] cAct, int cCount)
+        static void AddDrink(string role, int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, ref int count, ref int nextId, int cap, int[] cIds, string[] cNames, bool[] cAct, int cCount)
         {
+            if (!RequireAdmin(role)) return;
             if (count == cap) { Console.WriteLine("Заповнено."); return; }
             int cCode = PickCat(cIds, cNames, cAct, cCount);
             if (cCode == -1) { Console.WriteLine("Немає активних категорій."); return; }
@@ -305,8 +332,9 @@ namespace CoffeeShop
             Console.WriteLine(f == 0 ? "Нічого не знайдено." : $"Знайдено: {f}.");
         }
         static int FindById(int[] ids, int count, int id) { for (int i = 0; i < count; i++) if (ids[i] == id) return i; return -1; }
-        static void EditDrink(int[] ids, string[] names, double[] pr, int[] sales, bool[] menu, int[] cat, int count, int[] cIds, string[] cNames, bool[] cAct, int cCount)
+        static void EditDrink(string role, int[] ids, string[] names, double[] pr, int[] sales, bool[] menu, int[] cat, int count, int[] cIds, string[] cNames, bool[] cAct, int cCount)
         {
+            if (!RequireAdmin(role)) return;
             int idx = FindById(ids, count, ReadInt("№ запису: ", 1, 9999));
             if (idx == -1) { Console.WriteLine("Не знайдено."); return; }
             Console.Write($"Назва [{names[idx]}]: ");
@@ -317,15 +345,17 @@ namespace CoffeeShop
             Console.Write("Змінити категорію? (так/ні): ");
             if (Normalize(Console.ReadLine()).ToLower() == "так") { int nc = PickCat(cIds, cNames, cAct, cCount); if (nc != -1) cat[idx] = nc; }
         }
-        static void DeleteDrink(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, ref int count)
+        static void DeleteDrink(string role, int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, ref int count)
         {
+            if (!RequireAdmin(role)) return;
             int idx = FindById(ids, count, ReadInt("№ для видалення: ", 1, 9999));
             if (idx == -1) { Console.WriteLine("Не знайдено."); return; }
             for (int i = idx; i < count - 1; i++) { ids[i] = ids[i + 1]; names[i] = names[i + 1]; vol[i] = vol[i + 1]; pr[i] = pr[i + 1]; cost[i] = cost[i + 1]; sales[i] = sales[i + 1]; menu[i] = menu[i + 1]; cat[i] = cat[i + 1]; }
             count--; Console.WriteLine("Видалено.");
         }
-        static void FillSample(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, ref int count, ref int nextId, int cap, int[] cIds, string[] cNames, bool[] cAct, ref int cCount, ref int nextCId, int cCap)
+        static void FillSample(string role, int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, ref int count, ref int nextId, int cap, int[] cIds, string[] cNames, bool[] cAct, ref int cCount, ref int nextCId, int cCap)
         {
+            if (!RequireAdmin(role)) return;
             if (cCount == 0)
             {
                 string[] cn = { "Класична кава", "Молочні напої", "Чай та матча" };

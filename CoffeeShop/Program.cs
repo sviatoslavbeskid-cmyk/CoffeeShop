@@ -35,8 +35,8 @@ namespace CoffeeShop
                     case "1": PrintDrinks(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, count); Pause(); break;
                     case "2": AddDrink(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, ref count, ref nextId, Capacity); Pause(); break;
                     case "3": SearchDrinks(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, count); Pause(); break;
-                    case "4": Console.WriteLine("Поки не зроблено."); Pause(); break;
-                    case "5": Console.WriteLine("Поки не зроблено."); Pause(); break;
+                    case "4": EditDrink(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, count); Pause(); break;
+                    case "5": DeleteDrink(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, ref count); Pause(); break;
                     case "6": Console.WriteLine("Поки не зроблено."); Pause(); break;
                     case "7": FillSampleData(ids, names, volumes, prices, costs, dailySales, inMenu, categoryIds, ref count, ref nextId, Capacity); Pause(); break;
                     case "0": running = false; break;
@@ -50,6 +50,60 @@ namespace CoffeeShop
             for (int i = 0; i < count; i++)
                 if (ids[i] == id) return i;
             return -1;
+        }
+
+        static void EditDrink(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, int count)
+        {
+            if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
+            int id = ReadInt("Номер запису: ", 1, int.MaxValue);
+            int idx = FindIndexById(ids, count, id);
+            if (idx == -1) { Console.WriteLine("Запис не знайдено."); return; }
+
+            Console.WriteLine("Порожній Enter — без змін:");
+            Console.Write($"Назва [{names[idx]}]: ");
+            string s = Console.ReadLine()?.Trim();
+            if (!string.IsNullOrEmpty(s) && s.Length >= 2) names[idx] = s;
+
+            Console.Write($"Об'єм [{vol[idx]:F2}]: ");
+            if (double.TryParse(Console.ReadLine(), out double nv) && nv >= 0.05 && nv <= 1.5) vol[idx] = nv;
+
+            Console.Write($"Ціна [{pr[idx]:F2}]: ");
+            if (double.TryParse(Console.ReadLine(), out double np) && np >= 10 && np <= 1000) pr[idx] = np;
+
+            Console.Write($"Собівартість [{cost[idx]:F2}]: ");
+            if (double.TryParse(Console.ReadLine(), out double nc) && nc >= 1 && nc <= pr[idx]) cost[idx] = nc;
+
+            Console.Write($"Продажі [{sales[idx]}]: ");
+            if (int.TryParse(Console.ReadLine(), out int ns) && ns >= 0 && ns <= 5000) sales[idx] = ns;
+
+            Console.Write($"В меню [{(menu[idx] ? "так" : "ні")}]: ");
+            string m = Console.ReadLine()?.Trim().ToLower();
+            if (m == "так") menu[idx] = true; else if (m == "ні") menu[idx] = false;
+
+            Console.Write($"Категорія [{cat[idx]}]: ");
+            if (int.TryParse(Console.ReadLine(), out int ncat) && ncat >= 1 && ncat <= 10) cat[idx] = ncat;
+
+            Console.WriteLine("Оновлено.");
+        }
+
+        static void DeleteDrink(int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, ref int count)
+        {
+            if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
+            int id = ReadInt("Номер для видалення: ", 1, int.MaxValue);
+            int idx = FindIndexById(ids, count, id);
+            if (idx == -1) { Console.WriteLine("Запис не знайдено."); return; }
+
+            Console.Write($"Видалити №{id} ({names[idx]})? (так/ні): ");
+            if (Console.ReadLine()?.Trim().ToLower() != "так") { Console.WriteLine("Скасовано."); return; }
+
+            for (int i = idx; i < count - 1; i++)
+            {
+                ids[i] = ids[i + 1]; names[i] = names[i + 1]; vol[i] = vol[i + 1];
+                pr[i] = pr[i + 1]; cost[i] = cost[i + 1]; sales[i] = sales[i + 1];
+                menu[i] = menu[i + 1]; cat[i] = cat[i + 1];
+            }
+            count--;
+            Console.WriteLine($"Видалено. Залишилось: {count}.");
         }
 
         static void PrintRow(int i, int[] ids, string[] names, double[] vol, double[] pr, double[] cost, int[] sales, bool[] menu, int[] cat, bool header)
@@ -149,7 +203,6 @@ namespace CoffeeShop
                 Console.WriteLine("Введіть так або ні.");
             }
         }
-
         static double ReadDouble(string prompt, double min, double max)
         {
             while (true)
@@ -159,7 +212,6 @@ namespace CoffeeShop
                 Console.WriteLine($"Число від {min} до {max}.");
             }
         }
-
         static int ReadInt(string prompt, int min, int max)
         {
             while (true)
@@ -169,7 +221,6 @@ namespace CoffeeShop
                 Console.WriteLine($"Ціле від {min} до {max}.");
             }
         }
-
         static void Pause() { Console.WriteLine("\nНатисніть клавішу..."); Console.ReadKey(true); Console.Clear(); }
     }
 }
